@@ -15,6 +15,7 @@ Shader "Hidden/LightMaze/Bloom"
     float _BloomIntensity;
     float _HazardPulse;
     float _Exposure;
+    float _Sharpness;
 
     struct v2f
     {
@@ -89,7 +90,7 @@ Shader "Hidden/LightMaze/Bloom"
 
     fixed4 fragUpsample(v2f i) : SV_Target
     {
-        float2 d = _MainTex_TexelSize.xy * 1.35;
+        float2 d = _MainTex_TexelSize.xy * 1.0;
         float3 sum = tex2D(_MainTex, i.uv).rgb * 4.0;
         sum += tex2D(_MainTex, i.uv + float2(-d.x,  0.0)).rgb * 2.0;
         sum += tex2D(_MainTex, i.uv + float2( d.x,  0.0)).rgb * 2.0;
@@ -104,7 +105,20 @@ Shader "Hidden/LightMaze/Bloom"
 
     fixed4 fragComposite(v2f i) : SV_Target
     {
-        float3 scene = ToLinear(tex2D(_MainTex, i.uv).rgb);
+        float2 t = _MainTex_TexelSize.xy;
+        float3 center = ToLinear(tex2D(_MainTex, i.uv).rgb);
+        float3 n = ToLinear(tex2D(_MainTex, i.uv + float2(0.0,  t.y)).rgb);
+        float3 s = ToLinear(tex2D(_MainTex, i.uv + float2(0.0, -t.y)).rgb);
+        float3 e = ToLinear(tex2D(_MainTex, i.uv + float2( t.x, 0.0)).rgb);
+        float3 w = ToLinear(tex2D(_MainTex, i.uv + float2(-t.x, 0.0)).rgb);
+
+        // Contrast-adaptive unsharp mask: sharpen edges, back off on high-contrast pixels to avoid halos
+        float3 mn = min(center, min(min(n, s), min(e, w)));
+        float3 mx = max(center, max(max(n, s), max(e, w)));
+        float3 amp = saturate(min(mn, 2.0 - mx) / max(mx, 1e-4));
+        float3 detail = center * 4.0 - (n + s + e + w);
+        float3 scene = max(center + detail * 0.25 * _Sharpness * sqrt(amp), 0.0);
+
         float3 bloom = max(tex2D(_BloomTex, i.uv).rgb, 0.0);
 
         float3 hdr = (scene + bloom * _BloomIntensity) * _Exposure;
@@ -123,6 +137,24 @@ Shader "Hidden/LightMaze/Bloom"
         }
 
         return fixed4(ToDisplay(mapped), 1.0);
+    }
+
+    // Frosted-glass backdrop: tent-upsample the heavily downsampled scene and tone-map it
+    // so HUD panels can sample a soft, display-ready blur of whatever lies behind them.
+    fixed4 fragGlassResolve(v2f i) : SV_Target
+    {
+        float2 d = _MainTex_TexelSize.xy;
+        float3 sum = tex2D(_MainTex, i.uv).rgb * 4.0;
+        sum += tex2D(_MainTex, i.uv + float2(-d.x,  0.0)).rgb * 2.0;
+        sum += tex2D(_MainTex, i.uv + float2( d.x,  0.0)).rgb * 2.0;
+        sum += tex2D(_MainTex, i.uv + float2( 0.0, -d.y)).rgb * 2.0;
+        sum += tex2D(_MainTex, i.uv + float2( 0.0,  d.y)).rgb * 2.0;
+        sum += tex2D(_MainTex, i.uv + float2(-d.x, -d.y)).rgb;
+        sum += tex2D(_MainTex, i.uv + float2( d.x, -d.y)).rgb;
+        sum += tex2D(_MainTex, i.uv + float2(-d.x,  d.y)).rgb;
+        sum += tex2D(_MainTex, i.uv + float2( d.x,  d.y)).rgb;
+        float3 c = ToLinear(sum / 16.0);
+        return fixed4(ToDisplay(ACESFilmic(c * _Exposure)), 1.0);
     }
     ENDCG
 
@@ -143,5 +175,6 @@ Shader "Hidden/LightMaze/Bloom"
             ENDCG
         }
         Pass { CGPROGRAM #pragma vertex vert #pragma fragment fragComposite ENDCG }
+        Pass { CGPROGRAM #pragma vertex vert #pragma fragment fragGlassResolve ENDCG }
     }
 }

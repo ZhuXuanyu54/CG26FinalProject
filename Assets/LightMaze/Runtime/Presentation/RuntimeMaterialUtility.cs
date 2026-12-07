@@ -189,6 +189,11 @@ namespace LightMaze.Presentation
             return FindFirstShader("Shaders/LightMazeBloom", "Hidden/LightMaze/Bloom");
         }
 
+        public static Shader LoadGlassPanelShader()
+        {
+            return FindFirstShader("Shaders/LightMazeGlassPanel", "Hidden/LightMaze/GlassPanel");
+        }
+
         public static void SetColor(Material material, Color color, bool emissive)
         {
             SetColor(material, color, emissive, 2.5f);

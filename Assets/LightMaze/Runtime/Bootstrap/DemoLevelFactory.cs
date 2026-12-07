@@ -473,9 +473,28 @@ namespace LightMaze.Bootstrap
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 100f;
             camera.allowHDR = true;
+            camera.allowMSAA = true;
+            camera.renderingPath = RenderingPath.Forward;
             camera.clearFlags = CameraClearFlags.SolidColor;
+            ApplyCrispQualitySettings();
             camera.backgroundColor = new Color(0.01f, 0.016f, 0.028f, 1f);
             return camera;
+        }
+
+        /// <summary>
+        /// 锐利画质：8x MSAA 抗锯齿、强制各向异性过滤、紧凑阴影距离 + 高分辨率阴影贴图，
+        /// 避免细长光学元件边缘发虚、阴影糊成一片。
+        /// </summary>
+        private static void ApplyCrispQualitySettings()
+        {
+            QualitySettings.antiAliasing = 8;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+            QualitySettings.shadowDistance = 40f;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
+            QualitySettings.globalTextureMipmapLimit = 0;
+            QualitySettings.lodBias = 2f;
         }
 
         private static void CreateDirectionalLight(Transform root)
