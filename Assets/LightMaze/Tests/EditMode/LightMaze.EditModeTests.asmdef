@@ -1,0 +1,24 @@
+{
+  "name": "LightMaze.EditModeTests",
+  "rootNamespace": "LightMaze.Tests",
+  "references": [
+    "LightMaze.Optics",
+    "LightMaze.Gameplay",
+    "LightMaze.Presentation",
+    "LightMaze.Bootstrap"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
